@@ -1,6 +1,7 @@
 import { PaymentProcessor, PlanProviderMapping } from "@prisma/client";
 
 import { prisma } from "@/shared/lib/prisma";
+import { env } from "@/env";
 
 import { StripeProvider } from "./providers/stripe-provider";
 import { PremiumService } from "./premium.service";
@@ -15,9 +16,17 @@ import type { PaymentProvider } from "./providers/base-provider";
  * Easy to extend with new payment providers
  */
 export class PremiumManager {
-  private static providers: Record<string, PaymentProvider> = {
-    stripe: new StripeProvider(),
-  };
+  private static _providers: Record<string, PaymentProvider> | null = null;
+
+  private static get providers(): Record<string, PaymentProvider> {
+    if (!this._providers) {
+      this._providers = {};
+      if (env.STRIPE_SECRET_KEY) {
+        this._providers.stripe = new StripeProvider();
+      }
+    }
+    return this._providers;
+  }
 
   /**
    * Get available premium plans with provider mappings
